@@ -1,0 +1,22 @@
+{
+  "name": "easy-games-notifier-bot",
+  "version": "1.0.0",
+  "description": "",
+  "main": "out/index.js",
+  "scripts": {
+    "ts:watch": "tsc -w",
+    "ts:compile": "tsc",
+    "start": "node out/index.js"
+  },
+  "keywords": [],
+  "author": "Max McDaniel",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "discord.js": "^14.27.0",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1"
+  }
+}
