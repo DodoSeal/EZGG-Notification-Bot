@@ -62,51 +62,46 @@ export function FetchStoredData(orgSlug: string): string[] {
 
     const doesFileExist = fs.existsSync(orgDataName);
     if (!doesFileExist) {
-        fs.writeFileSync(orgDataName, AirshipNullOrganization_string);
+        fs.writeFileSync(orgDataName, JSON.stringify({ gameIds: [] }));
         return [];
     };
 
     const orgRawData = fs.readFileSync(orgDataName, "utf-8");
     if (orgRawData === AirshipNullOrganization_string || orgRawData === "") return [];
 
-    const orgData = JSON.parse(orgRawData) as AirshipPublicOrganization;
-    const finalData = FetchGameIdsFromOrganization(orgData);
-
-    return finalData;
+    const orgData = JSON.parse(orgRawData) as { gameIds: string[] };
+    return orgData.gameIds;
 };
 
 /**
  * @param orgSlug The slug of an organization
  * @param data The organization data
  */
-export function StoreDiscoveredGames(orgSlug: string, data: AirshipPublicOrganization) {
+export function StoreDiscoveredGames(orgSlug: string, data: string[]) {
     const orgDataName = `organizationData/${orgSlug}-games.json`;
     const doesFolderExist = fs.existsSync("organizationData");
     if (!doesFolderExist) {
         fs.mkdirSync("organizationData");
     };
 
-    fs.writeFileSync(orgDataName, JSON.stringify(data));
+    fs.writeFileSync(orgDataName, JSON.stringify({ gameIds: data }));
 };
 
-export function RunDataPolling() {
-    const minuteInMs = 60000;
+export async function PollData(): Promise<string[]> {
+    const fetchedData = await FetchOrganizationGames("easy");
+    if (!fetchedData) return [];
 
-    setInterval(async () => {
-        const fetchedData = await FetchOrganizationGames("easy");
-        if (!fetchedData) return;
+    const currentGames = FetchStoredData("easy");
+    const newGames: string[] = [];
+    const fetchedGames = FetchGameIdsFromOrganization(fetchedData);
 
-        const currentGames = FetchStoredData("easy");
-        const fetchedGames = FetchGameIdsFromOrganization(fetchedData);
-
-        for (let gameId of fetchedGames) {
-            if (currentGames.includes(gameId) === false) {
-                currentGames.push(gameId);
-            };
+    for (let gameId of fetchedGames) {
+        if (currentGames.includes(gameId) === false) {
+            currentGames.push(gameId);
+            newGames.push(gameId);
         };
+    };
 
-        // TODO: Make this store an array of gameIds
-        StoreDiscoveredGames("easy", fetchedData);
-
-    }, minuteInMs * 30); // Run every 30 minutes :D
+    StoreDiscoveredGames("easy", currentGames);
+    return newGames;
 };
