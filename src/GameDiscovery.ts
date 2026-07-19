@@ -5,10 +5,20 @@ import { AirshipGame, AirshipNullOrganization_string, AirshipOrganizationGame, A
 type OrganizationSaveFile = { games: AirshipOrganizationGame[] };
 
 export interface PolledGameData {
+    // Full Game Data
     games: AirshipOrganizationGame[],
+    // Games with new versions
     updatedGameIds: string[],
+    // Games that were recently created/made public
     newGameIds: string[],
+    // Games that were recently deleted/made private
     removedGameIds: string[]
+    // Games that have been renamed
+    renamedGameIds: string[],
+    // Games that have had their description updated
+    newDescriptionGameIds: string[],
+    // Games that have been given new icons
+    newIconGameIds: string[]
 };
 
 const organizationGamesApi = "https://api.airship.gg/content/organizations/slug/{orgSlug}/public";
@@ -31,21 +41,21 @@ export async function FetchOrganizationGames(orgSlug: string): Promise<AirshipPu
 };
 
 /**
- * 
  * @param gameId An Airship GameId
+ * @returns Airship Game information
  */
-// export async function FetchAirshipGame(gameId: string): Promise<AirshipGame | null> {
-//     const request = await fetch(gameApi.replace("{gameId}", gameId), {
-//         method: "GET"
-//     });
-//     const raw = await request.text();
-//     if (raw === "{}" || raw === AirshipNullOrganization_string) {
-//         return null;
-//     };
+export async function FetchAirshipGame(gameId: string): Promise<AirshipGame | null> {
+    const request = await fetch(gameApi.replace("{gameId}", gameId), {
+        method: "GET"
+    });
+    const raw = await request.text();
+    if (raw === "{}" || raw === AirshipNullOrganization_string) {
+        return null;
+    };
 
-//     const data = JSON.parse(raw) as AirshipGame;
-//     return data;
-// };
+    const data = JSON.parse(raw) as AirshipGame;
+    return data;
+};
 
 /**
  * @param orgSlug The slug of the organization to lookup
@@ -98,10 +108,13 @@ export async function PollData(): Promise<PolledGameData> {
     const updatedGameIds: string[] = [];
     const newGameIds: string[] = [];
     const removedGameIds: string[] = [];
+    const renamedGameIds: string[] = [];
+    const newDescriptionGameIds: string[] = [];
+    const newIconGameIds: string[] = [];
 
     const fetchedData = await FetchOrganizationGames("easy");
     const storedData = FetchStoredData("easy");
-    if (!fetchedData) return { games: [], updatedGameIds, newGameIds, removedGameIds };
+    if (!fetchedData) return { games: [], updatedGameIds, newGameIds, removedGameIds, renamedGameIds, newDescriptionGameIds, newIconGameIds };
 
     for (let fetchedGame of fetchedData.organization.games) {
         // Check if the game isn't stored, meaning it was added
@@ -115,9 +128,7 @@ export async function PollData(): Promise<PolledGameData> {
             // Check if the game was stored but now missing, meaning it was removed
             const fetchedGameIds = fetchedData.organization.games.map((game) => game.id);
             
-            console.log(`BEFORE CHECKING REMOVED GAME`);
             if (fetchedGameIds.includes(storedGame.id) === false && removedGameIds.includes(storedGame.id) === false) {
-                console.log(`STORING REMOVED GAME`);
                 removedGameIds.push(storedGame.id);
             };
 
@@ -128,6 +139,21 @@ export async function PollData(): Promise<PolledGameData> {
             if (fetchedGame.lastVersionUpdate !== storedGame.lastVersionUpdate) {
                 updatedGameIds.push(fetchedGame.id);
             };
+
+            // Check if the game name has updated
+            if (fetchedGame.name !== storedGame.name) {
+                renamedGameIds.push(fetchedGame.id);
+            };
+
+            // Check if the game description has updated
+            if (fetchedGame.description !== storedGame.description) {
+                newDescriptionGameIds.push(fetchedGame.id);
+            };
+
+            // Check if the game icon has been updated
+            if (fetchedGame.iconImageId !== storedGame.iconImageId) {
+                newIconGameIds.push(fetchedGame.id);
+            };
         };
     };
 
@@ -137,6 +163,9 @@ export async function PollData(): Promise<PolledGameData> {
         games: fetchedData.organization.games,
         updatedGameIds,
         newGameIds,
-        removedGameIds
+        removedGameIds,
+        renamedGameIds,
+        newDescriptionGameIds,
+        newIconGameIds
     };
 };
