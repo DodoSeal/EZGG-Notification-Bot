@@ -29,18 +29,20 @@ app.once(Events.ClientReady, async () => {
     const minuteInMs = 60000;
     let newData = await PollData();
 
-    if (newData.length !== 0) {
-        console.log("NEW DATA!");
-    };
+    console.log(newData);
 
-    setInterval(async () => {
-        newData = await PollData();
+    // if (newData.length !== 0) {
+    //     console.log("NEW DATA!");
+    // };
 
-        if (newData.length !== 0) {
-            console.log("NEW DATA!");
-        };
+    // setInterval(async () => {
+    //     newData = await PollData();
 
-    }, minuteInMs * 30); // Run every 30 minutes :D
+    //     if (newData.length !== 0) {
+    //         console.log("NEW DATA!");
+    //     };
+
+    // }, minuteInMs * 30); // Run every 30 minutes :D
 });
 
 app.login(process.env.TOKEN);

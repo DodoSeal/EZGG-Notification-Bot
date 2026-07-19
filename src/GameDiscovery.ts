@@ -1,6 +1,15 @@
 import fs from "fs";
 import path from "path";
-import { AirshipGame, AirshipNullOrganization_string, AirshipPublicOrganization } from "./AirshipTypes.js";
+import { AirshipGame, AirshipNullOrganization_string, AirshipOrganizationGame, AirshipPublicOrganization } from "./AirshipTypes.js";
+
+type OrganizationSaveFile = { games: AirshipOrganizationGame[] };
+
+export interface PolledGameData {
+    games: AirshipOrganizationGame[],
+    updatedGameIds: string[],
+    newGameIds: string[],
+    removedGameIds: string[]
+};
 
 const organizationGamesApi = "https://api.airship.gg/content/organizations/slug/{orgSlug}/public";
 const gameApi = "https://api.airship.gg/content/games/game-id/{gameId}";
@@ -25,35 +34,24 @@ export async function FetchOrganizationGames(orgSlug: string): Promise<AirshipPu
  * 
  * @param gameId An Airship GameId
  */
-export async function FetchAirshipGame(gameId: string): Promise<AirshipGame | null> {
-    const request = await fetch(gameApi.replace("{gameId}", gameId), {
-        method: "GET"
-    });
-    const raw = await request.text();
-    if (raw === "{}" || raw === AirshipNullOrganization_string) {
-        return null;
-    };
+// export async function FetchAirshipGame(gameId: string): Promise<AirshipGame | null> {
+//     const request = await fetch(gameApi.replace("{gameId}", gameId), {
+//         method: "GET"
+//     });
+//     const raw = await request.text();
+//     if (raw === "{}" || raw === AirshipNullOrganization_string) {
+//         return null;
+//     };
 
-    const data = JSON.parse(raw) as AirshipGame;
-    return data;
-};
-
-export function FetchGameIdsFromOrganization(data: AirshipPublicOrganization): string[] {
-    const orgGames = data.organization.games;
-    const finalData: string[] = [];
-
-    for (let game of orgGames) {
-        finalData.push(game.id);
-    };
-
-    return finalData;
-};
+//     const data = JSON.parse(raw) as AirshipGame;
+//     return data;
+// };
 
 /**
  * @param orgSlug The slug of the organization to lookup
  * @returns An array of discovered GameIds
  */
-export function FetchStoredData(orgSlug: string): string[] {
+export function FetchStoredData(orgSlug: string): OrganizationSaveFile {
     const orgDataName = `organizationData/${orgSlug}-games.json`;
     const doesFolderExist = fs.existsSync("organizationData");
     if (!doesFolderExist) {
@@ -62,46 +60,83 @@ export function FetchStoredData(orgSlug: string): string[] {
 
     const doesFileExist = fs.existsSync(orgDataName);
     if (!doesFileExist) {
-        fs.writeFileSync(orgDataName, JSON.stringify({ gameIds: [] }));
-        return [];
+        fs.writeFileSync(orgDataName, JSON.stringify({ games: [] }));
+        return { games: [] };
     };
 
-    const orgRawData = fs.readFileSync(orgDataName, "utf-8");
-    if (orgRawData === AirshipNullOrganization_string || orgRawData === "") return [];
+    const rawData = fs.readFileSync(orgDataName, "utf-8");
+    if (rawData === "") return { games: [] };
 
-    const orgData = JSON.parse(orgRawData) as { gameIds: string[] };
-    return orgData.gameIds;
+    const parsedData = JSON.parse(rawData) as OrganizationSaveFile;
+    return parsedData;
 };
 
 /**
  * @param orgSlug The slug of an organization
  * @param data The organization data
  */
-export function StoreDiscoveredGames(orgSlug: string, data: string[]) {
+export function StoreDiscoveredGames(orgSlug: string, data: AirshipPublicOrganization) {
     const orgDataName = `organizationData/${orgSlug}-games.json`;
     const doesFolderExist = fs.existsSync("organizationData");
     if (!doesFolderExist) {
         fs.mkdirSync("organizationData");
     };
 
-    fs.writeFileSync(orgDataName, JSON.stringify({ gameIds: data }));
+    const gamesList: AirshipOrganizationGame[] = [];
+    for (let game of data.organization.games) {
+        gamesList.push(game);
+    };
+
+    const finalData: OrganizationSaveFile = {
+        games: gamesList
+    };
+
+    fs.writeFileSync(orgDataName, JSON.stringify(finalData));
 };
 
-export async function PollData(): Promise<string[]> {
+export async function PollData(): Promise<PolledGameData> {
+    const updatedGameIds: string[] = [];
+    const newGameIds: string[] = [];
+    const removedGameIds: string[] = [];
+
     const fetchedData = await FetchOrganizationGames("easy");
-    if (!fetchedData) return [];
+    const storedData = FetchStoredData("easy");
+    if (!fetchedData) return { games: [], updatedGameIds, newGameIds, removedGameIds };
 
-    const currentGames = FetchStoredData("easy");
-    const newGames: string[] = [];
-    const fetchedGames = FetchGameIdsFromOrganization(fetchedData);
+    for (let fetchedGame of fetchedData.organization.games) {
+        // Check if the game isn't stored, meaning it was added
+        const storedGameIds = storedData.games.map((game) => game.id);
 
-    for (let gameId of fetchedGames) {
-        if (currentGames.includes(gameId) === false) {
-            currentGames.push(gameId);
-            newGames.push(gameId);
+        if (storedGameIds.includes(fetchedGame.id) === false) {
+            newGameIds.push(fetchedGame.id);
+        };
+
+        for (let storedGame of storedData.games) {
+            // Check if the game was stored but now missing, meaning it was removed
+            const fetchedGameIds = fetchedData.organization.games.map((game) => game.id);
+            
+            console.log(`BEFORE CHECKING REMOVED GAME`);
+            if (fetchedGameIds.includes(storedGame.id) === false && removedGameIds.includes(storedGame.id) === false) {
+                console.log(`STORING REMOVED GAME`);
+                removedGameIds.push(storedGame.id);
+            };
+
+            // Make sure we are reading the same game lol
+            if (fetchedGame.id !== storedGame.id) continue;
+
+            // Check if the game has a new version
+            if (fetchedGame.lastVersionUpdate !== storedGame.lastVersionUpdate) {
+                updatedGameIds.push(fetchedGame.id);
+            };
         };
     };
 
-    StoreDiscoveredGames("easy", currentGames);
-    return newGames;
+    StoreDiscoveredGames("easy", fetchedData);
+
+    return {
+        games: fetchedData.organization.games,
+        updatedGameIds,
+        newGameIds,
+        removedGameIds
+    };
 };
