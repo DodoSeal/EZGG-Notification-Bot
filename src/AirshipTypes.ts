@@ -1,6 +1,11 @@
 type AirshipGameVisibility = "PUBLIC" | "UNLISTED" | "PRIVATE";
 type AirshipGamePlatforms = "Windows" | "MacOS" | "iOS" | "Android" | "Linux";
 
+interface GameLink {
+    interface: "DISCORD",
+    url: string
+};
+
 export interface AirshipOrganizationGame {
     id: string,
     slug: string | null,
@@ -16,7 +21,7 @@ export interface AirshipOrganizationGame {
     loadingScreenImageId: string | null,
     logoImageId: string | null,
     videoId: string | null,
-    links: [], // TODO: AirshipGameLink
+    links: GameLink[],
     plays: number,
     favorites: number,
     plays24h: number,
@@ -39,5 +44,42 @@ export interface AirshipPublicOrganization {
         iconImageId: string,
         createdAt: string,
         games: AirshipOrganizationGame[]
+    }
+};
+
+interface AirshipOrganization {
+    id: string,
+    slug: string,
+    slugProperCase: string,
+    name: string,
+    description: string | null,
+    iconImageId: string,
+    createdAt: string,
+    adminBanned: boolean
+}
+
+export interface AirshipGame {
+    game: {
+        id: string,
+        slug: string | null,
+        slugProperCase: string | null,
+        name: string,
+        description: string | null,
+        iconImageId: string,
+        organizationId: string,
+        createdAt: string,
+        visibility: "PUBLIC" | "UNLISTED" | "PRIVATE",
+        lastVersionUpdate: string,
+        archivedAt: string | null,
+        loadingScreenImageId: string | null,
+        logoImageId: string | null,
+        videoId: string | null,
+        links: GameLink[],
+        plays: number,
+        favorites: number,
+        plays24h: number,
+        uniquePlays24h: number,
+        platforms: string[],
+        organization: AirshipOrganization
     }
 };
