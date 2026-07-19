@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
-import { AirshipGame, AirshipNullOrganization_string, AirshipOrganizationGame, AirshipPublicOrganization } from "./AirshipTypes.js";
+import { AirshipGame, AirshipNullOrganization_string, AirshipOrganizationGame, AirshipPublicOrganization, AirshipGameVersion } from "./AirshipTypes.js";
 
+export type GameUpdateReason = "UPDATE" | "NEW" | "REMOVE" | "RENAME" | "DESCRIPTION" | "ICON";
 type OrganizationSaveFile = { games: AirshipOrganizationGame[] };
 
 export interface PolledGameData {
@@ -23,6 +24,30 @@ export interface PolledGameData {
 
 const organizationGamesApi = "https://api.airship.gg/content/organizations/slug/{orgSlug}/public";
 const gameApi = "https://api.airship.gg/content/games/game-id/{gameId}";
+const gameVersionApi = "https://api.airship.gg/deployment/game-versions/gameId/{gameId}";
+const GCDN_URL_Base = "https://gcdn.airship.gg/game/{gameId}/assets/{versionId}/{platformId}/shared/game";
+
+export function Build_Cdn_Url(gameId: string, versionId: string, platformId: string): string {
+    let finalUrl = `${GCDN_URL_Base}`;
+    finalUrl = finalUrl.replace("{gameId}", gameId);
+    finalUrl = finalUrl.replace("{versionId}", versionId);
+    finalUrl = finalUrl.replace("{platformId}", platformId);
+
+    return finalUrl;
+};
+
+export async function FetchGameVersion(gameId: string): Promise<AirshipGameVersion | null> {    
+    const request = await fetch(gameVersionApi.replace("{gameId}", gameId), {
+        method: "GET"
+    });
+    const data = await request.text();
+    if (data === "{}") {
+        return null;
+    };
+
+    const result = JSON.parse(data) as AirshipGameVersion;
+    return result;
+};
 
 /**
  * @param orgSlug The slug of the organization to lookup

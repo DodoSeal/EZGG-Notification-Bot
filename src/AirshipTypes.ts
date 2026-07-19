@@ -6,6 +6,29 @@ interface GameLink {
     url: string
 };
 
+export interface AirshipGameVersion {
+    version: {
+      game: {
+        gameVersionId: string;
+        gameId: string;
+        assetVersionNumber: number;
+        codeVersionNumber: number;
+        minPlayerVersion: number;
+        defaultScene: string;
+        active: boolean;
+        uploadComplete: boolean;
+        creationTime: string;
+        packageSlugs: string[];
+        platforms: string[];
+        deploymentinterface: string;
+        publishNumber: number;
+        assetFileMetadata: any;
+      };
+      platform: any;
+      settings: any;
+    };
+};
+
 export interface AirshipOrganizationGame {
     id: string,
     slug: string | null,

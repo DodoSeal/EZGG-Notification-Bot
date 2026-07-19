@@ -1,8 +1,8 @@
 import * as  Discord from "discord.js";
-import { Client, Events, GatewayIntentBits } from "discord.js";
+import { Client, Events, GatewayIntentBits, EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder } from "discord.js";
 
 import dotenv from "dotenv";
-import { PollData } from "./GameDiscovery.js";
+import { Build_Cdn_Url, FetchAirshipGame, FetchGameVersion, GameUpdateReason, PollData } from "./GameDiscovery.js";
 dotenv.config();
 
 const app = new Client({
@@ -14,13 +14,97 @@ const app = new Client({
         status: "dnd",
         activities: [
             {
-                name: "Leaking Easy Games' Projects!",
+                name: "Easy Games",
                 url: "https://airship.gg",
                 type: Discord.ActivityType.Listening
             }
         ]
     }
 });
+
+async function GenerateGameUpdateMessage(reason: GameUpdateReason, gameId: string, notifyRole?: Discord.Role): Promise<Discord.MessageCreateOptions> {
+    const gameData = await FetchAirshipGame(gameId);
+    if (!gameData) {
+        return {
+            embeds: [
+                new EmbedBuilder()
+                    .setTitle("Error fetching game...")
+                    .setDescription(`**GameId:** \`${gameId}\``)
+                    .setColor(Colors.DarkRed)
+                    .setFooter({ text: "Bot made by DodoSeal :D" })
+            ]
+        };
+    };
+
+    const gameName = gameData.game.name;
+    const gameIconId = gameData.game.iconImageId;
+    const organizationName = gameData.game.organization.name;
+    const gameVersion = await FetchGameVersion(gameId);
+
+    const actionRow = new ActionRowBuilder<ButtonBuilder>();
+    const gamePageButton = new ButtonBuilder()
+        .setStyle(Discord.ButtonStyle.Link)
+        .setURL(`https://airship.gg/g/${gameId}`)
+        .setLabel(`Play Game`)
+        .setEmoji(`🎮`);
+
+    actionRow.addComponents(gamePageButton);
+    
+    if (gameVersion) {
+        const bundleDownloadButton = new ButtonBuilder()
+            .setStyle(Discord.ButtonStyle.Link)
+            .setURL(Build_Cdn_Url(gameId, `${gameVersion.version.game.assetVersionNumber}`, "Windows"))
+            .setLabel(`Download Latest Game Bundle`)
+            .setEmoji(`☁️`);
+
+        actionRow.addComponents(bundleDownloadButton);
+    };
+
+    const embedImageUrl = `https://cdn.airship.gg/images/${gameIconId}`;
+    let embedTitle = "";
+    let embedExtraData = "";
+    let embedColor: Discord.ColorResolvable;
+
+    switch(reason) {
+        case "UPDATE":
+            embedTitle = "Airship Alert - Game Update";
+            embedColor = Colors.Blue;
+            break;
+        case "NEW":
+            embedTitle = "Airship Alert - New Game";
+            embedColor = Colors.Green;
+            break;
+        case "REMOVE":
+            embedTitle = "Airship Alert - Game Removed";
+            embedColor = Colors.Red;
+            break;
+        case "RENAME":
+            embedTitle = "Airship Alert - Game Renamed";
+            embedColor = Colors.Purple;
+            break;
+        case "DESCRIPTION":
+            embedTitle = "Airship Alert - Game Description Updated";
+            embedColor = Colors.Purple;
+            break;
+        case "ICON":
+            embedTitle = "Airship Alert - Game Icon Updated";
+            embedColor = Colors.Purple;
+            break;
+    };
+
+    return {
+        content: `${notifyRole?.toString()}`,
+        embeds: [
+            new EmbedBuilder()
+                .setTitle(embedTitle)
+                .setColor(embedColor)
+                .setDescription(`**Name:** \`${gameName}\`\n**Developer:** \`${organizationName}\`\n**Visibility:** \`${gameData.game.visibility}\`\n**GameId:** \`${gameId}\`\n\n${embedExtraData}`)
+                .setImage(embedImageUrl)
+                .setFooter({ text: "Bot made by DodoSeal :D" })
+        ],
+        components: [ actionRow ]
+    };
+};
 
 app.once(Events.ClientReady, async () => {
     console.clear();
@@ -29,7 +113,21 @@ app.once(Events.ClientReady, async () => {
     const minuteInMs = 60000;
     let newData = await PollData();
 
-    console.log(newData);
+    const leaksGuild = app.guilds.cache.get(process.env.LEAKS_GUILD_ID!);
+    const leaksRole = leaksGuild!.roles.cache.get(process.env.LEAKS_ROLE_ID!);
+    const leaksChannel = app.channels.cache.get(process.env.LEAKS_CHANNEL_ID!) as Discord.TextChannel;
+
+    leaksChannel.send(await GenerateGameUpdateMessage("REMOVE", "056e0481-e614-4e70-a2fc-7bb63a64bb9a", leaksRole));
+
+    // if (newData.updatedGameIds.length !== 0 &&
+    //     newData.newGameIds.length !== 0 &&
+    //     newData.removedGameIds.length !== 0 &&
+    //     newData.renamedGameIds.length !== 0 &&
+    //     newData.newDescriptionGameIds.length !== 0 &&
+    //     newData.newIconGameIds.length !== 0
+    // ) {
+        
+    // };
 
     // if (newData.length !== 0) {
     //     console.log("NEW DATA!");
