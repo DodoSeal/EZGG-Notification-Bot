@@ -108,23 +108,28 @@ async function GenerateGameUpdateMessage(reason: GameUpdateReason, gameId: strin
 
 async function SendNotifications(newData: PolledGameData, leaksChannel: Discord.TextChannel, leaksRole: Discord.Role) {
     for (let gameId of newData.updatedGameIds) {
-        leaksChannel.send(await GenerateGameUpdateMessage("UPDATE", gameId, leaksRole));
+        const message = await leaksChannel.send(await GenerateGameUpdateMessage("UPDATE", gameId, leaksRole));
+        message.crosspost();
     };
 
     for (let gameId of newData.newGameIds) {
-        leaksChannel.send(await GenerateGameUpdateMessage("NEW", gameId, leaksRole));
+        const message = await leaksChannel.send(await GenerateGameUpdateMessage("NEW", gameId, leaksRole));
+        message.crosspost();
     };
 
     for (let gameId of newData.removedGameIds) {
-        leaksChannel.send(await GenerateGameUpdateMessage("REMOVE", gameId, leaksRole));
+        const message = await leaksChannel.send(await GenerateGameUpdateMessage("REMOVE", gameId, leaksRole));
+        message.crosspost();
     };
 
     for (let gameId of newData.newDescriptionGameIds) {
-        leaksChannel.send(await GenerateGameUpdateMessage("DESCRIPTION", gameId, leaksRole));
+        const message = await leaksChannel.send(await GenerateGameUpdateMessage("DESCRIPTION", gameId, leaksRole));
+        message.crosspost();
     };
 
     for (let gameId of newData.newIconGameIds) {
-        leaksChannel.send(await GenerateGameUpdateMessage("ICON", gameId, leaksRole));
+        const message = await leaksChannel.send(await GenerateGameUpdateMessage("ICON", gameId, leaksRole));
+        message.crosspost();
     };
 };
 
