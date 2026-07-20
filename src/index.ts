@@ -2,7 +2,7 @@ import * as  Discord from "discord.js";
 import { Client, Events, GatewayIntentBits, EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder } from "discord.js";
 
 import dotenv from "dotenv";
-import { Build_Cdn_Url, FetchAirshipGame, FetchGameVersion, GameUpdateReason, PollData } from "./GameDiscovery.js";
+import { Build_Cdn_Url, FetchAirshipGame, FetchGameVersion, GameUpdateReason, PollData, PolledGameData } from "./GameDiscovery.js";
 dotenv.config();
 
 const app = new Client({
@@ -106,6 +106,28 @@ async function GenerateGameUpdateMessage(reason: GameUpdateReason, gameId: strin
     };
 };
 
+async function SendNotifications(newData: PolledGameData, leaksChannel: Discord.TextChannel, leaksRole: Discord.Role) {
+    for (let gameId of newData.updatedGameIds) {
+        leaksChannel.send(await GenerateGameUpdateMessage("UPDATE", gameId, leaksRole));
+    };
+
+    for (let gameId of newData.newGameIds) {
+        leaksChannel.send(await GenerateGameUpdateMessage("NEW", gameId, leaksRole));
+    };
+
+    for (let gameId of newData.removedGameIds) {
+        leaksChannel.send(await GenerateGameUpdateMessage("REMOVE", gameId, leaksRole));
+    };
+
+    for (let gameId of newData.newDescriptionGameIds) {
+        leaksChannel.send(await GenerateGameUpdateMessage("DESCRIPTION", gameId, leaksRole));
+    };
+
+    for (let gameId of newData.newIconGameIds) {
+        leaksChannel.send(await GenerateGameUpdateMessage("ICON", gameId, leaksRole));
+    };
+};
+
 app.once(Events.ClientReady, async () => {
     console.clear();
     console.log(`Bot is online!`);
@@ -117,30 +139,13 @@ app.once(Events.ClientReady, async () => {
     const leaksRole = leaksGuild!.roles.cache.get(process.env.LEAKS_ROLE_ID!);
     const leaksChannel = app.channels.cache.get(process.env.LEAKS_CHANNEL_ID!) as Discord.TextChannel;
 
-    leaksChannel.send(await GenerateGameUpdateMessage("REMOVE", "056e0481-e614-4e70-a2fc-7bb63a64bb9a", leaksRole));
+    await SendNotifications(newData, leaksChannel, leaksRole!);
 
-    // if (newData.updatedGameIds.length !== 0 &&
-    //     newData.newGameIds.length !== 0 &&
-    //     newData.removedGameIds.length !== 0 &&
-    //     newData.renamedGameIds.length !== 0 &&
-    //     newData.newDescriptionGameIds.length !== 0 &&
-    //     newData.newIconGameIds.length !== 0
-    // ) {
-        
-    // };
+    setInterval(async () => {
+        newData = await PollData();
+        await SendNotifications(newData, leaksChannel, leaksRole!);
 
-    // if (newData.length !== 0) {
-    //     console.log("NEW DATA!");
-    // };
-
-    // setInterval(async () => {
-    //     newData = await PollData();
-
-    //     if (newData.length !== 0) {
-    //         console.log("NEW DATA!");
-    //     };
-
-    // }, minuteInMs * 30); // Run every 30 minutes :D
+    }, minuteInMs * 30); // Run every 30 minutes :D
 });
 
 app.login(process.env.TOKEN);
