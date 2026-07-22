@@ -102,7 +102,60 @@ export interface AirshipGame {
         favorites: number,
         plays24h: number,
         uniquePlays24h: number,
-        platforms: string[],
+        platforms: AirshipGamePlatforms[],
         organization: AirshipOrganization
     }
+};
+
+export interface AirshipPackage {
+    pkg: {
+        id: string,
+        slug: string,
+        slugProperCase: string,
+        name: string,
+        description: string,
+        iconImageId: string,
+        organizationId: string,
+        createdAt: string,
+        lastVersionUpdate: string,
+        archivedAt: string | null,
+        platforms: AirshipGamePlatforms[],
+        plays: number,
+        plays24h: number,
+        uniquePlays24h: number,
+        organization: AirshipOrganization
+    }
+};
+
+export interface AirshipPackageVersion {
+    version: {
+        package: {
+            packageVersionId: string,
+            packageSlug: string,
+            assetVersionNumber: number,
+            codeVersionNumber: number,
+            active: boolean,
+            uploadComplete: boolean,
+            creationTime: string,
+            publishNumber: number,
+            platforms: AirshipGamePlatforms[],
+            deploymentType: string,
+            assetFileMetadata: {
+                [packagePlatform in AirshipGamePlatforms]?: {
+                    files: {
+                        [fileName: string]: {
+                            size: number
+                        }
+                    },
+                    size: number
+                }
+            }
+        };
+        platform: {
+            playerVersionId: string,
+            playerVersion: string,
+            active: true,
+            creationTime: string
+        }
+      };
 };
