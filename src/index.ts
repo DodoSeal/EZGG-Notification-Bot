@@ -2,7 +2,7 @@ import * as  Discord from "discord.js";
 import { Client, Events, GatewayIntentBits, EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder } from "discord.js";
 
 import dotenv from "dotenv";
-import { Build_Cdn_Url, FetchAirshipGame, FetchGameVersion, GameUpdateReason, PollData, PolledGameData } from "./GameDiscovery.js";
+import { BuildGameCdnUrl, FetchAirshipGame, FetchGameVersion, GameUpdateReason, PollData, PolledGameData } from "./GameDiscovery.js";
 dotenv.config();
 
 const app = new Client({
@@ -53,7 +53,7 @@ async function GenerateGameUpdateMessage(reason: GameUpdateReason, gameId: strin
     if (gameVersion) {
         const bundleDownloadButton = new ButtonBuilder()
             .setStyle(Discord.ButtonStyle.Link)
-            .setURL(Build_Cdn_Url(gameId, `${gameVersion.version.game.assetVersionNumber}`, "Windows"))
+            .setURL(BuildGameCdnUrl(gameId, `${gameVersion.version.game.assetVersionNumber}`, "Windows"))
             .setLabel(`Download Latest Game Bundle`)
             .setEmoji(`☁️`);
 
@@ -150,7 +150,7 @@ app.once(Events.ClientReady, async () => {
         newData = await PollData();
         await SendNotifications(newData, leaksChannel, leaksRole!);
 
-    }, minuteInMs * 30); // Run every 30 minutes :D
+    }, minuteInMs * 5); // Run every 5 minutes :D
 });
 
 app.login(process.env.TOKEN);
