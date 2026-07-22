@@ -27,7 +27,7 @@ const gameApi = "https://api.airship.gg/content/games/game-id/{gameId}";
 const gameVersionApi = "https://api.airship.gg/deployment/game-versions/gameId/{gameId}";
 const GCDN_URL_Base = "https://gcdn.airship.gg/game/{gameId}/assets/{versionId}/{platformId}/shared/game";
 
-export function Build_Cdn_Url(gameId: string, versionId: string, platformId: string): string {
+export function BuildGameCdnUrl(gameId: string, versionId: string, platformId: string): string {
     let finalUrl = `${GCDN_URL_Base}`;
     finalUrl = finalUrl.replace("{gameId}", gameId);
     finalUrl = finalUrl.replace("{versionId}", versionId);
